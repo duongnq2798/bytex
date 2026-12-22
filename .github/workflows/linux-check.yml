@@ -3,6 +3,7 @@ name: Linux check
 on:
   push:
     branches: [linux-check]
+    paths: [run-entries.txt]
 permissions:
   contents: read
 env:
