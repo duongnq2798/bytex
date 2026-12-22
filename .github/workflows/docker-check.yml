@@ -1,0 +1,24 @@
+# Builds the Dockerfile before and after my fix. Not part of any pull request.
+name: Docker check
+on:
+  push:
+    branches: [linux-check]
+    paths: [.github/workflows/docker-check.yml]
+permissions:
+  contents: read
+jobs:
+  docker:
+    name: docker build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: main 9a6856b, repo: BYTEX-TRADE/bytex, ref: 9a6856b11a0cf7aad80eb03e0866953200437563 }
+          - { name: with my fix, repo: duongnq2798/bytex, ref: fix/docker-build }
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: "${{ matrix.repo }}", ref: "${{ matrix.ref }}", persist-credentials: false }
+      - run: docker --version && git log -1 --format='%H %s' && docker build --progress=plain -t bytex .
+      - run: docker run --rm bytex --help
