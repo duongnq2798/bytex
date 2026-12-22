@@ -1,0 +1,64 @@
+# Runs the README commands of my hackathon entries on a clean Linux machine. Not part of any pull request.
+name: Linux check
+on:
+  push:
+    branches: [linux-check]
+permissions:
+  contents: read
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+jobs:
+  strategy:
+    name: ${{ matrix.key }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { key: listing, ref: community/strat-listing, dir: examples/community/duongnq2798-listing-fade }
+          - { key: basket, ref: community/strat-basket, dir: examples/community/duongnq2798-rebalance-premium }
+          - { key: funding, ref: community/strat-funding, dir: examples/community/duongnq2798-fixed-for-floating }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref }}", persist-credentials: false }
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - name: Run the first command block of the README
+        run: |
+          set -euo pipefail
+          . /etc/os-release; echo "$PRETTY_NAME, SDK $(dotnet --version), $(nproc) cores, commit $(git rev-parse --short HEAD)"
+          awk '/^```(sh|bash)$/ && !seen {f=1; seen=1; next} /^```$/ {f=0} f && NF' "${{ matrix.dir }}/README.md" > /tmp/commands.sh
+          cat /tmp/commands.sh; test -s /tmp/commands.sh
+          start=$SECONDS
+          while IFS= read -r line; do
+            echo "::group::$line"; t=$SECONDS
+            eval "$line" < /dev/null
+            echo "::endgroup::"; echo "TOOK $((SECONDS - t)) s: $line"
+          done < /tmp/commands.sh
+          echo "TOTAL $((SECONDS - start)) s"
+          git status --porcelain | tee /tmp/dirty; echo "changed tracked or new files: $(wc -l < /tmp/dirty)"
+      - name: Run it a second time on the same folder
+        run: |
+          set -euo pipefail
+          grep -E -- '-- (prepare|verify)|^[A-Z]=' /tmp/commands.sh > /tmp/again.sh
+          while IFS= read -r line; do echo "AGAIN: $line"; eval "$line" < /dev/null; done < /tmp/again.sh
+  suite:
+    name: suite ${{ matrix.ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [feat/tema, feat/sandbox-okx]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref }}", persist-credentials: false }
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet build --configuration Release
+      - run: dotnet test --no-build --configuration Release | tee /tmp/test.log
+        shell: bash
+      - if: always()
+        run: grep -E '(Passed|Failed)!' /tmp/test.log | awk '{print} {for(i=1;i<=NF;i++){if($i=="Passed:")p+=$(i+1);if($i=="Failed:")f+=$(i+1);if($i=="Skipped:")s+=$(i+1)}} END{print "SUM passed=" p " failed=" f " skipped=" s}'
