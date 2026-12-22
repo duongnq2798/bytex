@@ -18,9 +18,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { key: listing, ref: check/listing, dir: examples/community/duongnq2798-listing-fade }
-          - { key: basket, ref: check/basket, dir: examples/community/duongnq2798-rebalance-premium }
-          - { key: funding, ref: check/funding, dir: examples/community/duongnq2798-fixed-for-floating }
+          - { key: listing, ref: community/strat-listing, dir: examples/community/duongnq2798-listing-fade }
+          - { key: basket, ref: community/strat-basket, dir: examples/community/duongnq2798-rebalance-premium }
+          - { key: funding, ref: community/strat-funding, dir: examples/community/duongnq2798-fixed-for-floating }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ matrix.ref }}", persist-credentials: false }
@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [check/tema]
+        ref: [feat/tema]
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ matrix.ref }}", persist-credentials: false }
@@ -69,7 +69,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: { ref: check/listing, persist-credentials: false }
+        with: { ref: community/strat-listing, persist-credentials: false }
       - uses: actions/setup-dotnet@v4
         with: { global-json-file: global.json }
       - run: dotnet run --project examples/community/duongnq2798-listing-fade/Tool -c Release -- universe
